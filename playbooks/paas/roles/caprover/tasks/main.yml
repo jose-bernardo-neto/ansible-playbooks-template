@@ -19,6 +19,8 @@
     caprover_domain_args: "{{ ['--domain', caprover_domain] if caprover_domain | length > 0 else [] }}"
   register: caprover_check
   changed_when: false
+  # rc=1 significa que há bloqueios: em modo de auditoria mostram-se, sem abortar
+  failed_when: caprover_check.rc not in ([0, 1] if caprover_check_only else [0])
   when: not caprover_data.stat.exists
 
 - name: Mostrar resultado da auditoria
