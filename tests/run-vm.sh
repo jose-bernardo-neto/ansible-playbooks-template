@@ -39,7 +39,8 @@ case $scenario in
     playbooks=(paas/dokku)
     ssh-keygen -q -t ed25519 -N '' -C ci -f "$work/key"
     vars="{\"dokku_domain\":\"dokku.test\",\"dokku_admin_ssh_key\":\"$(cat "$work/key.pub")\"}"
-    verify='dokku apps:create teste && dokku domains:report teste && dokku domains:report teste | grep -q teste.dokku.test && dokku ssh-keys:list && dokku ssh-keys:list | grep -q admin' ;;
+    fingerprint=$(ssh-keygen -lf "$work/key.pub" | cut -d' ' -f2)
+    verify="dokku apps:create teste && dokku domains:report teste | grep -q teste.dokku.test && dokku ssh-keys:list | grep -qF '$fingerprint'" ;;
   coolify)
     playbooks=(paas/coolify)
     vars="{\"coolify_root_username\":\"admin\",\"coolify_root_email\":\"admin@example.com\",\"coolify_root_password\":\"Aa1!$secret\"}" ;;
