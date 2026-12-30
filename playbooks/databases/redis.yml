@@ -1,0 +1,13 @@
+---
+# Redis só em localhost, com palavra-passe obrigatória e limite de memória.
+# Obrigatório: redis_password (no Vault)
+#
+# ansible-playbook -i inventories/<ambiente> playbooks/databases/redis.yml
+- name: Instalar Redis
+  hosts: "{{ target_hosts | default('servers') }}"
+  become: true
+  pre_tasks:
+    - name: Validar sistema operativo
+      ansible.builtin.import_tasks: ../shared/tasks/assert-debian.yml
+  roles:
+    - role: redis

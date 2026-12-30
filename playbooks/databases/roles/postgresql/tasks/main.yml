@@ -1,0 +1,89 @@
+---
+- name: Instalar dependências
+  ansible.builtin.apt:
+    name:
+      - acl
+      - ca-certificates
+      - python3-debian
+      - python3-psycopg2
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Adicionar repositório oficial do PostgreSQL
+  ansible.builtin.deb822_repository:
+    name: pgdg
+    types: deb
+    uris: https://apt.postgresql.org/pub/repos/apt
+    suites: "{{ ansible_facts['distribution_release'] }}-pgdg"
+    components: main
+    signed_by: https://www.postgresql.org/media/keys/ACCC4CF8.asc
+  register: postgresql_repository
+
+- name: Instalar PostgreSQL
+  ansible.builtin.apt:
+    name: "postgresql-{{ postgresql_version }}"
+    state: present
+    update_cache: "{{ postgresql_repository is changed }}"
+
+- name: Escrever configuração
+  ansible.builtin.template:
+    src: 90-ansible.conf.j2
+    dest: "/etc/postgresql/{{ postgresql_version }}/main/conf.d/90-ansible.conf"
+    owner: postgres
+    group: postgres
+    mode: "0640"
+  notify: Reiniciar PostgreSQL
+
+- name: Autorizar acesso remoto
+  community.postgresql.postgresql_pg_hba:
+    dest: "/etc/postgresql/{{ postgresql_version }}/main/pg_hba.conf"
+    contype: host
+    databases: "{{ item.database }}"
+    users: "{{ item.user }}"
+    source: "{{ item.address }}"
+    method: scram-sha-256
+    owner: postgres
+    group: postgres
+    mode: "0640"
+  loop: "{{ postgresql_remote_access }}"
+  notify: Reiniciar PostgreSQL
+
+- name: Aplicar configuração antes de criar objetos
+  ansible.builtin.meta: flush_handlers
+
+- name: Ativar PostgreSQL
+  ansible.builtin.systemd_service:
+    name: "postgresql@{{ postgresql_version }}-main"
+    state: started
+    enabled: true
+
+- name: Criar utilizadores
+  community.postgresql.postgresql_user:
+    name: "{{ item.name }}"
+    password: "{{ item.password }}"
+    role_attr_flags: NOSUPERUSER,NOCREATEDB,NOCREATEROLE
+    login_unix_socket: /var/run/postgresql
+    login_port: "{{ postgresql_port }}"
+  environment:
+    PGOPTIONS: -c password_encryption=scram-sha-256
+  become: true
+  become_user: postgres
+  loop: "{{ postgresql_users }}"
+  loop_control:
+    label: "{{ item.name }}"
+  no_log: true
+
+- name: Criar bases de dados
+  community.postgresql.postgresql_db:
+    name: "{{ item.name }}"
+    owner: "{{ item.owner | default(omit) }}"
+    encoding: UTF8
+    template: template0
+    login_unix_socket: /var/run/postgresql
+    login_port: "{{ postgresql_port }}"
+  become: true
+  become_user: postgres
+  loop: "{{ postgresql_databases }}"
+  loop_control:
+    label: "{{ item.name }}"

@@ -1,0 +1,8 @@
+# {{ ansible_managed }}
+bind {{ redis_bind }}
+port {{ redis_port }}
+protected-mode yes
+requirepass "{{ redis_password | replace('\\', '\\\\') | replace('"', '\\"') }}"
+maxmemory {{ redis_maxmemory }}
+maxmemory-policy {{ redis_maxmemory_policy }}
+appendonly {{ 'yes' if redis_appendonly else 'no' }}

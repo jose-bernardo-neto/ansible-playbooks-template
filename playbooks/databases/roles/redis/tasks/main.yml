@@ -1,0 +1,56 @@
+---
+- name: Exigir palavra-passe forte
+  ansible.builtin.assert:
+    that: redis_password | length >= 16
+    fail_msg: Define redis_password com pelo menos 16 caracteres (no Ansible Vault).
+    quiet: true
+  no_log: true
+
+- name: Instalar Redis
+  ansible.builtin.apt:
+    name: redis-server
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Escrever configuração própria
+  ansible.builtin.template:
+    src: ansible.conf.j2
+    dest: /etc/redis/ansible.conf
+    owner: root
+    group: redis
+    mode: "0640"
+  no_log: true
+  notify: Reiniciar Redis
+
+# No fim do ficheiro, para se sobrepor aos valores da distribuição
+- name: Incluir configuração própria
+  ansible.builtin.lineinfile:
+    path: /etc/redis/redis.conf
+    line: include /etc/redis/ansible.conf
+    insertafter: EOF
+    owner: redis
+    group: redis
+    mode: "0640"
+  notify: Reiniciar Redis
+
+- name: Ativar Redis
+  ansible.builtin.systemd_service:
+    name: redis-server
+    state: started
+    enabled: true
+
+- name: Aplicar alterações pendentes
+  ansible.builtin.meta: flush_handlers
+
+- name: Confirmar que o Redis responde
+  ansible.builtin.command:
+    argv: [redis-cli, -p, "{{ redis_port }}", ping]
+  environment:
+    REDISCLI_AUTH: "{{ redis_password }}"
+  register: redis_ping
+  until: redis_ping.stdout == 'PONG'
+  retries: 5
+  delay: 2
+  changed_when: false
+  no_log: true

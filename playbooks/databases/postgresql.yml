@@ -1,0 +1,13 @@
+---
+# PostgreSQL do repositório oficial (PGDG), só em localhost por omissão, com
+# SCRAM, utilizadores e bases de dados. Palavras-passe: usa o Ansible Vault.
+#
+# ansible-playbook -i inventories/<ambiente> playbooks/databases/postgresql.yml
+- name: Instalar PostgreSQL
+  hosts: "{{ target_hosts | default('servers') }}"
+  become: true
+  pre_tasks:
+    - name: Validar sistema operativo
+      ansible.builtin.import_tasks: ../shared/tasks/assert-debian.yml
+  roles:
+    - role: postgresql
