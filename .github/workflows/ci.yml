@@ -61,8 +61,17 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        scenario: [system, docker, monitoring, k3s, dokku, coolify, dokploy, caprover-check]
+        scenario: [system, docker, monitoring, k3s, dokku, coolify, caprover-check]
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
       - run: tests/run-vm.sh "${{ matrix.scenario }}"
+
+  dokploy:
+    name: dokploy (container isolado)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - run: sudo env "PATH=$PATH" "HOME=$HOME" tests/run-container.sh ubuntu:24.04 dokploy

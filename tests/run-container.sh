@@ -7,17 +7,24 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+# O Dokploy precisa de Podman com root (Docker dentro do container):
+# sudo --preserve-env=PATH,HOME tests/run-container.sh ubuntu:24.04 dokploy
+paas_scenarios="dokploy"
 scenarios="bootstrap update ssh fail2ban auto-updates lynis caddy nginx redis node-exporter postgresql restic"
-[[ "${1:-}" == --list ]] && { tr ' ' '\n' <<< "$scenarios"; exit 0; }
+[[ "${1:-}" == --list ]] && { tr ' ' '\n' <<< "$scenarios $paas_scenarios"; exit 0; }
 
 base=$1 scenario=$2
 image="ansible-templates-test:${base//:/-}"
 name="att-${base//[:.]/-}-$scenario"
 work=$(mktemp -d)
-trap 'podman rm -f "$name" >/dev/null 2>&1 || true; rm -rf "$work"' EXIT
+trap 'podman rm -f -v "$name" >/dev/null 2>&1 || true; rm -rf "$work"' EXIT
 secret=$(head -c 18 /dev/urandom | base64 | tr '+/' 'ab')
 
-playbooks=() vars='{}' verify=true idempotent=true
+playbooks=() vars='{}' verify=true run_args=()
+# Docker dentro do container: precisa de privilégios e de um volume próprio
+if [[ " $paas_scenarios " == *" $scenario "* ]]; then
+  run_args=(--privileged --volume /var/lib/docker)
+fi
 case $scenario in
   bootstrap)
     playbooks=(essentials/server-bootstrap)
@@ -64,13 +71,16 @@ case $scenario in
     playbooks=(backup/restic-backup)
     vars="{\"restic_backup_repository\":\"/var/restic-repo\",\"restic_backup_password\":\"$secret\"}"
     verify='systemctl start restic-backup.service && restic-backup-env restic restore latest --target /tmp/r && cmp /etc/passwd /tmp/r/etc/passwd' ;;
+  dokploy)
+    playbooks=(paas/dokploy)
+    verify='docker service ls | grep -q dokploy' ;;
   *) echo "Cenário desconhecido: $scenario" >&2; exit 2 ;;
 esac
 echo "$vars" > "$work/vars.json"
 
 podman image exists "$image" ||
   podman build -q -t "$image" --build-arg "BASE=docker.io/library/$base" -f tests/Containerfile tests
-podman run -d --name "$name" --systemd=always "$image" >/dev/null
+podman run -d --name "$name" --systemd=always "${run_args[@]}" "$image" >/dev/null
 
 run() {
   local pb

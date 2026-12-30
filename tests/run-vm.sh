@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Testa, NA PRÓPRIA MÁQUINA, os playbooks que precisam de um kernel real
-# (Docker, firewall, sysctl, PaaS, K3s). Só para VMs descartáveis, como as do
+# (Docker, firewall, sysctl, Dokku, Coolify, K3s). Só para VMs descartáveis, como as do
 # GitHub Actions: altera firewall, kernel e pacotes.
 #
 # CI=true tests/run-vm.sh <cenário>
@@ -13,7 +13,7 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 secret=$(head -c 18 /dev/urandom | base64 | tr '+/' 'ab')
 
-playbooks=() vars='{}' verify=true
+playbooks=() vars='{}' verify=true must_log=''
 case $scenario in
   system)
     playbooks=(essentials/swap-file hardening-security/kernel-sysctl hardening-security/auditd hardening-security/firewall-ufw)
@@ -42,12 +42,11 @@ case $scenario in
   coolify)
     playbooks=(paas/coolify)
     vars="{\"coolify_root_username\":\"admin\",\"coolify_root_email\":\"admin@example.com\",\"coolify_root_password\":\"Aa1!$secret\"}" ;;
-  dokploy)
-    playbooks=(paas/dokploy) ;;
   caprover-check)
     # Só a auditoria: aceitar os termos do CapRover é uma decisão de quem instala
     playbooks=(paas/caprover)
-    vars='{"caprover_check_only":true}' ;;
+    vars='{"caprover_check_only":true}'
+    must_log='Preflight summary' ;;
   *) echo "Cenário desconhecido: $scenario" >&2; exit 2 ;;
 esac
 echo "$vars" > "$work/vars.json"
@@ -75,5 +74,6 @@ if grep -E '^localhost.*changed=[1-9]' "$work/second.log"; then
   echo "FALHOU: $scenario não é idempotente" >&2
   exit 1
 fi
+grep -qF "$must_log" "$work/second.log"
 sudo bash -c "$verify"
 echo "PASSOU: $scenario"
