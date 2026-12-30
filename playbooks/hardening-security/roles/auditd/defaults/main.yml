@@ -1,0 +1,14 @@
+---
+# true torna as regras imutáveis até reiniciar o servidor
+auditd_immutable: false
+auditd_watch_files:
+  - { path: /etc/passwd, key: identity }
+  - { path: /etc/group, key: identity }
+  - { path: /etc/shadow, key: identity }
+  - { path: /etc/gshadow, key: identity }
+  - { path: /etc/sudoers, key: privilege }
+auditd_watch_dirs:
+  - { path: /etc/sudoers.d, key: privilege }
+  - { path: /etc/ssh, key: sshd }
+  - { path: /etc/systemd/system, key: systemd }
+  - { path: /etc/cron.d, key: cron }

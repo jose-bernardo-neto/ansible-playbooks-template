@@ -1,0 +1,5 @@
+---
+- name: Carregar regras de auditoria
+  ansible.builtin.command:
+    argv: [augenrules, --load]
+  changed_when: true

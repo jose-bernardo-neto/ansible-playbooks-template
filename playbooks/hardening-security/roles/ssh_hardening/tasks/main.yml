@@ -1,0 +1,68 @@
+---
+- name: Identificar o utilizador da ligação
+  ansible.builtin.command:
+    argv: [id, -un]
+  become: false
+  register: ssh_hardening_login
+  changed_when: false
+
+- name: Ler dados do utilizador da ligação
+  ansible.builtin.getent:
+    database: passwd
+    key: "{{ ssh_hardening_login.stdout }}"
+
+- name: Procurar chaves autorizadas do utilizador da ligação
+  ansible.builtin.stat:
+    path: "{{ ansible_facts['getent_passwd'][ssh_hardening_login.stdout][4] }}/.ssh/authorized_keys"
+  register: ssh_hardening_keys
+
+- name: Garantir que não ficas sem acesso
+  ansible.builtin.assert:
+    that:
+      - ssh_hardening_password_authentication or (ssh_hardening_keys.stat.exists and ssh_hardening_keys.stat.size > 0)
+      - ssh_hardening_login.stdout != 'root' or ssh_hardening_permit_root_login != 'no'
+      - ssh_hardening_allow_users | length == 0 or ssh_hardening_login.stdout in ssh_hardening_allow_users
+    fail_msg: >-
+      Bloqueado por segurança: '{{ ssh_hardening_login.stdout }}' deixaria de conseguir entrar.
+      Confirma que tem authorized_keys, que não é root e que está em ssh_hardening_allow_users.
+    quiet: true
+
+- name: Instalar servidor OpenSSH
+  ansible.builtin.apt:
+    name: openssh-server
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Garantir diretório de execução usado pela validação do sshd
+  ansible.builtin.file:
+    path: /run/sshd
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+# O sshd usa o PRIMEIRO valor que encontra, daí o prefixo 00 (antes do 50-cloud-init.conf)
+- name: Instalar configuração endurecida
+  ansible.builtin.template:
+    src: 00-hardening.conf.j2
+    dest: /etc/ssh/sshd_config.d/00-hardening.conf
+    owner: root
+    group: root
+    mode: "0600"
+    validate: sshd -t -f %s
+  notify: Recarregar SSH
+
+- name: Ler configuração efetiva do sshd
+  ansible.builtin.command:
+    argv: [sshd, -T]
+  register: ssh_hardening_effective
+  changed_when: false
+
+- name: Confirmar que a configuração está mesmo em vigor
+  ansible.builtin.assert:
+    that:
+      - "'passwordauthentication ' ~ ('yes' if ssh_hardening_password_authentication else 'no') in ssh_hardening_effective.stdout_lines"
+      - "'x11forwarding no' in ssh_hardening_effective.stdout_lines"
+    fail_msg: Outra diretiva em /etc/ssh/sshd_config sobrepõe-se ao drop-in 00-hardening.conf.
+    quiet: true

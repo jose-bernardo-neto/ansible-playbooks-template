@@ -1,0 +1,12 @@
+---
+# Bane IPs com tentativas falhadas de SSH, com tempo de ban crescente.
+#
+# ansible-playbook -i inventories/<ambiente> playbooks/hardening-security/fail2ban.yml
+- name: Instalar Fail2ban
+  hosts: "{{ target_hosts | default('servers') }}"
+  become: true
+  pre_tasks:
+    - name: Validar sistema operativo
+      ansible.builtin.import_tasks: ../shared/tasks/assert-debian.yml
+  roles:
+    - role: fail2ban

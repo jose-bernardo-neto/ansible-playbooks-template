@@ -1,0 +1,12 @@
+---
+# Instala e configura unattended-upgrades.
+#
+# ansible-playbook -i inventories/<ambiente> playbooks/hardening-security/auto-updates.yml
+- name: Ativar atualizações automáticas de segurança
+  hosts: "{{ target_hosts | default('servers') }}"
+  become: true
+  pre_tasks:
+    - name: Validar sistema operativo
+      ansible.builtin.import_tasks: ../shared/tasks/assert-debian.yml
+  roles:
+    - role: auto_updates

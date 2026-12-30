@@ -1,0 +1,7 @@
+---
+firewall_ufw_ssh_port: "{{ ansible_port | default(22) }}"
+# any, ou um IP/CIDR de onde administras o servidor
+firewall_ufw_ssh_from: any
+firewall_ufw_rules:
+  - { port: "80", proto: tcp }
+  - { port: "443", proto: tcp }

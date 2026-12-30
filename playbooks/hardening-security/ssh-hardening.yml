@@ -1,0 +1,13 @@
+---
+# Só chaves, sem root, algoritmos modernos. Usa um drop-in em sshd_config.d e
+# recusa-se a avançar se a alteração te pudesse deixar sem acesso.
+#
+# ansible-playbook -i inventories/<ambiente> playbooks/hardening-security/ssh-hardening.yml
+- name: Proteger o servidor SSH
+  hosts: "{{ target_hosts | default('servers') }}"
+  become: true
+  pre_tasks:
+    - name: Validar sistema operativo
+      ansible.builtin.import_tasks: ../shared/tasks/assert-debian.yml
+  roles:
+    - role: ssh_hardening

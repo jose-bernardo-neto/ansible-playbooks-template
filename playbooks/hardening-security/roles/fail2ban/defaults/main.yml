@@ -1,0 +1,12 @@
+---
+fail2ban_bantime: 1h
+fail2ban_bantime_max: 1w
+fail2ban_findtime: 10m
+fail2ban_maxretry: 5
+# Acrescenta aqui o teu IP fixo para nunca seres banido
+fail2ban_ignoreip:
+  - 127.0.0.1/8
+  - ::1
+fail2ban_ssh_port: "{{ ansible_port | default(22) }}"
+# Jails adicionais: [{ name: nginx-http-auth, options: { logpath: /var/log/nginx/error.log, backend: auto } }]
+fail2ban_extra_jails: []

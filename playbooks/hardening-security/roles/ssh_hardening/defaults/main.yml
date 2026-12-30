@@ -1,0 +1,21 @@
+---
+# no | prohibit-password (o Coolify precisa de root com chave: usa prohibit-password)
+ssh_hardening_permit_root_login: "no"
+ssh_hardening_password_authentication: false
+# Vazio = todos os utilizadores com chave. Ex.: [deploy]
+ssh_hardening_allow_users: []
+ssh_hardening_allow_tcp_forwarding: false
+ssh_hardening_max_auth_tries: 3
+ssh_hardening_client_alive_interval: 300
+ssh_hardening_kex_algorithms:
+  - sntrup761x25519-sha512@openssh.com
+  - curve25519-sha256
+  - curve25519-sha256@libssh.org
+ssh_hardening_ciphers:
+  - chacha20-poly1305@openssh.com
+  - aes256-gcm@openssh.com
+  - aes128-gcm@openssh.com
+  - aes256-ctr
+ssh_hardening_macs:
+  - hmac-sha2-512-etm@openssh.com
+  - hmac-sha2-256-etm@openssh.com

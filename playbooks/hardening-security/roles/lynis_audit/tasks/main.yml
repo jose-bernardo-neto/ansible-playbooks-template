@@ -1,0 +1,39 @@
+---
+- name: Instalar Lynis
+  ansible.builtin.apt:
+    name: lynis
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Executar auditoria
+  ansible.builtin.command:
+    argv: [lynis, audit, system, --quick, --no-colors, --quiet]
+  register: lynis_audit_run
+  changed_when: false
+  failed_when: lynis_audit_run.rc not in [0, 78]
+
+- name: Ler relatório
+  ansible.builtin.slurp:
+    src: /var/log/lynis-report.dat
+  register: lynis_audit_report
+
+- name: Extrair pontuação
+  ansible.builtin.set_fact:
+    lynis_audit_score: "{{ lynis_audit_report.content | b64decode | regex_search('hardening_index=([0-9]+)', '\\1') | first | int }}"
+
+- name: Guardar relatório na máquina de controlo
+  ansible.builtin.fetch:
+    src: /var/log/lynis-report.dat
+    dest: "{{ lynis_audit_report_dir }}/{{ inventory_hostname }}-lynis.dat"
+    flat: true
+  changed_when: false
+
+- name: Mostrar pontuação
+  ansible.builtin.debug:
+    msg: "Lynis hardening index de {{ inventory_hostname }}: {{ lynis_audit_score }}/100"
+
+- name: Exigir pontuação mínima
+  ansible.builtin.assert:
+    that: lynis_audit_score | int >= lynis_audit_minimum_score | int
+    quiet: true

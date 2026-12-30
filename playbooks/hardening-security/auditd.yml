@@ -1,0 +1,13 @@
+---
+# Regista alterações a contas, sudo, SSH, relógio e módulos do kernel.
+# Consulta: ausearch -k identity
+#
+# ansible-playbook -i inventories/<ambiente> playbooks/hardening-security/auditd.yml
+- name: Configurar auditoria com auditd
+  hosts: "{{ target_hosts | default('servers') }}"
+  become: true
+  pre_tasks:
+    - name: Validar sistema operativo
+      ansible.builtin.import_tasks: ../shared/tasks/assert-debian.yml
+  roles:
+    - role: auditd

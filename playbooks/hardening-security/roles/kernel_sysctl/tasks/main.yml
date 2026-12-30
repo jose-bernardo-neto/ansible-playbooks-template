@@ -1,0 +1,11 @@
+---
+- name: Aplicar parâmetros do kernel
+  ansible.posix.sysctl:
+    name: "{{ item.key }}"
+    value: "{{ item.value }}"
+    sysctl_file: "{{ kernel_sysctl_file }}"
+    sysctl_set: true
+    state: present
+  loop: "{{ kernel_sysctl_settings | combine(kernel_sysctl_extra) | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}={{ item.value }}"

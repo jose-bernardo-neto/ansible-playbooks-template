@@ -1,0 +1,6 @@
+---
+auto_updates_reboot: false
+auto_updates_reboot_time: "04:00"
+# Vazio = sem email (requer um MTA configurado no servidor)
+auto_updates_mail: ""
+auto_updates_package_blacklist: []

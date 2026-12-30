@@ -1,0 +1,4 @@
+---
+# 0 = só informa; outro valor faz o playbook falhar abaixo dessa pontuação
+lynis_audit_minimum_score: 0
+lynis_audit_report_dir: "{{ inventory_dir | default(playbook_dir) }}/../../reports"

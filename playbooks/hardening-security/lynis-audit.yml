@@ -1,0 +1,13 @@
+---
+# Não altera a configuração: mede o estado do servidor e guarda o relatório em
+# reports/. Corre antes e depois do baseline para comparar a pontuação.
+#
+# ansible-playbook -i inventories/<ambiente> playbooks/hardening-security/lynis-audit.yml
+- name: Auditar segurança com Lynis
+  hosts: "{{ target_hosts | default('servers') }}"
+  become: true
+  pre_tasks:
+    - name: Validar sistema operativo
+      ansible.builtin.import_tasks: ../shared/tasks/assert-debian.yml
+  roles:
+    - role: lynis_audit

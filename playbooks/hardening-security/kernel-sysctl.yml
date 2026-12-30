@@ -1,0 +1,13 @@
+---
+# Parâmetros sysctl de rede e memória. Não mexe em ip_forward, por isso é
+# compatível com Docker e Kubernetes.
+#
+# ansible-playbook -i inventories/<ambiente> playbooks/hardening-security/kernel-sysctl.yml
+- name: Endurecer parâmetros do kernel
+  hosts: "{{ target_hosts | default('servers') }}"
+  become: true
+  pre_tasks:
+    - name: Validar sistema operativo
+      ansible.builtin.import_tasks: ../shared/tasks/assert-debian.yml
+  roles:
+    - role: kernel_sysctl

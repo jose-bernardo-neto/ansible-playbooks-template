@@ -1,0 +1,12 @@
+## {{ ansible_managed }}
+{% for watch in auditd_watch_files %}
+-a always,exit -F arch=b64 -F path={{ watch.path }} -F perm=wa -F key={{ watch.key }}
+{% endfor %}
+{% for watch in auditd_watch_dirs %}
+-a always,exit -F arch=b64 -F dir={{ watch.path }} -F perm=wa -F key={{ watch.key }}
+{% endfor %}
+-a always,exit -F arch=b64 -S init_module,finit_module,delete_module -F key=modules
+-a always,exit -F arch=b64 -S adjtimex,settimeofday,clock_settime -F key=time-change
+{% if auditd_immutable %}
+-e 2
+{% endif %}

@@ -1,0 +1,24 @@
+---
+# Baseline completo de segurança, pela ordem recomendada.
+#
+# ansible-playbook -i inventories/<ambiente> playbooks/hardening-security/baseline.yml
+- name: Proteger SSH
+  ansible.builtin.import_playbook: ssh-hardening.yml
+
+- name: Configurar firewall
+  ansible.builtin.import_playbook: firewall-ufw.yml
+
+- name: Instalar Fail2ban
+  ansible.builtin.import_playbook: fail2ban.yml
+
+- name: Endurecer kernel
+  ansible.builtin.import_playbook: kernel-sysctl.yml
+
+- name: Ativar atualizações automáticas
+  ansible.builtin.import_playbook: auto-updates.yml
+
+- name: Configurar auditoria
+  ansible.builtin.import_playbook: auditd.yml
+
+- name: Medir o resultado
+  ansible.builtin.import_playbook: lynis-audit.yml

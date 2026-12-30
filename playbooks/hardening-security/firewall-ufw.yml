@@ -1,0 +1,14 @@
+---
+# Nega tudo à entrada exceto SSH e as portas indicadas.
+# ATENÇÃO: portas publicadas pelo Docker contornam o UFW; usa também
+# playbooks/docker/docker-firewall.yml.
+#
+# ansible-playbook -i inventories/<ambiente> playbooks/hardening-security/firewall-ufw.yml
+- name: Configurar firewall UFW
+  hosts: "{{ target_hosts | default('servers') }}"
+  become: true
+  pre_tasks:
+    - name: Validar sistema operativo
+      ansible.builtin.import_tasks: ../shared/tasks/assert-debian.yml
+  roles:
+    - role: firewall_ufw
