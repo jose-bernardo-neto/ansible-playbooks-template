@@ -1,0 +1,46 @@
+---
+- name: Validar requisitos
+  ansible.builtin.assert:
+    that:
+      - ansible_facts['memtotal_mb'] >= coolify_min_memory_mb
+      - ansible_facts['architecture'] in ['x86_64', 'aarch64']
+    fail_msg: O Coolify precisa de pelo menos 2 GB de RAM e de amd64/arm64.
+    quiet: true
+
+- name: Verificar instalação existente
+  ansible.builtin.stat:
+    path: /data/coolify/source/.env
+  register: coolify_env
+
+- name: Instalar Coolify
+  when: not coolify_env.stat.exists
+  block:
+    - name: Descarregar instalador oficial
+      ansible.builtin.get_url:
+        url: "{{ coolify_installer_url }}"
+        dest: /root/coolify-install.sh
+        owner: root
+        group: root
+        mode: "0700"
+
+    - name: Executar instalador oficial
+      ansible.builtin.command:
+        argv: [bash, /root/coolify-install.sh]
+      environment:
+        AUTOUPDATE: "{{ coolify_auto_update | lower }}"
+        ROOT_USERNAME: "{{ coolify_root_username }}"
+        ROOT_USER_EMAIL: "{{ coolify_root_email }}"
+        ROOT_USER_PASSWORD: "{{ coolify_root_password }}"
+      changed_when: true
+
+- name: Aguardar pelo dashboard
+  ansible.builtin.uri:
+    url: http://127.0.0.1:8000/api/health
+  register: coolify_health
+  until: coolify_health is succeeded
+  retries: 30
+  delay: 5
+
+- name: Indicar próximos passos
+  ansible.builtin.debug:
+    msg: "Coolify pronto em http://{{ ansible_host | default(inventory_hostname) }}:8000. Cria já a conta de administrador."

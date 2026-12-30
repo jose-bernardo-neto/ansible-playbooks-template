@@ -1,0 +1,9 @@
+---
+coolify_installer_url: https://cdn.coollabs.io/coolify/install.sh
+coolify_auto_update: false
+# Se definidas, criam a conta de administrador (guarda a palavra-passe no Vault).
+# Se ficarem vazias, o PRIMEIRO visitante de :8000 regista-se como administrador.
+coolify_root_username: ""
+coolify_root_email: ""
+coolify_root_password: ""
+coolify_min_memory_mb: 1800

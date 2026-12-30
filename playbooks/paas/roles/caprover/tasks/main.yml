@@ -1,0 +1,60 @@
+---
+- name: Descarregar instalador oficial
+  ansible.builtin.get_url:
+    url: "{{ caprover_installer_url }}"
+    dest: /root/caprover-install.sh
+    owner: root
+    group: root
+    mode: "0700"
+
+- name: Verificar instalação existente
+  ansible.builtin.stat:
+    path: /captain/data
+  register: caprover_data
+
+- name: Auditar servidor sem o alterar
+  ansible.builtin.command:
+    argv: "{{ ['bash', '/root/caprover-install.sh', '--check'] + caprover_domain_args }}"
+  vars:
+    caprover_domain_args: "{{ ['--domain', caprover_domain] if caprover_domain | length > 0 else [] }}"
+  register: caprover_check
+  changed_when: false
+  when: not caprover_data.stat.exists
+
+- name: Mostrar resultado da auditoria
+  ansible.builtin.debug:
+    var: caprover_check.stdout_lines
+  when: caprover_check is not skipped
+
+- name: Instalar CapRover
+  when:
+    - not caprover_data.stat.exists
+    - not caprover_check_only
+  block:
+    - name: Exigir aceitação explícita dos termos
+      ansible.builtin.assert:
+        that: caprover_accept_terms | bool
+        fail_msg: Lê https://github.com/caprover/caprover/blob/master/TERMS_AND_CONDITIONS.md e define caprover_accept_terms=true para instalar.
+        quiet: true
+
+    - name: Executar instalador oficial
+      ansible.builtin.command:
+        argv: >-
+          {{ ['bash', '/root/caprover-install.sh', '--yes', '--accept-terms', '--image', caprover_image]
+          + (['--domain', caprover_domain] if caprover_domain | length > 0 else [])
+          + (['--skip-external-check'] if caprover_skip_external_check else []) }}
+      changed_when: true
+
+    - name: Aguardar pelo dashboard
+      ansible.builtin.uri:
+        url: http://127.0.0.1:3000
+      register: caprover_health
+      until: caprover_health is succeeded
+      retries: 30
+      delay: 5
+
+    - name: Indicar próximos passos
+      ansible.builtin.debug:
+        msg: >-
+          CapRover pronto na porta 3000 com a palavra-passe pública 'captain42'.
+          Muda-a imediatamente e fecha a porta 3000 depois de ativares HTTPS.

@@ -1,0 +1,16 @@
+---
+# PaaS estilo Heroku, por linha de comandos (git push). Instala também Docker.
+# Aponta *.dokku_domain para o servidor e abre as portas 22, 80 e 443.
+#
+# ansible-playbook -i inventories/<ambiente> playbooks/paas/dokku.yml
+- name: Instalar Docker
+  ansible.builtin.import_playbook: ../docker/docker-install.yml
+
+- name: Instalar Dokku
+  hosts: "{{ target_hosts | default('servers') }}"
+  become: true
+  pre_tasks:
+    - name: Validar sistema operativo
+      ansible.builtin.import_tasks: ../shared/tasks/assert-debian.yml
+  roles:
+    - role: dokku

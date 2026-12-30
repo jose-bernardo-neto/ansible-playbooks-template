@@ -1,0 +1,15 @@
+---
+# PaaS com dashboard e catálogo de apps. Usa o instalador oficial, que corre
+# primeiro em modo de verificação (--check).
+# Requer Ubuntu 24.04, DNS *.caprover_domain e portas 80, 443 e 3000.
+# Obrigatório: ler https://github.com/caprover/caprover/blob/master/TERMS_AND_CONDITIONS.md e definir caprover_accept_terms=true
+#
+# ansible-playbook -i inventories/<ambiente> playbooks/paas/caprover.yml
+- name: Instalar CapRover
+  hosts: "{{ target_hosts | default('servers') }}"
+  become: true
+  pre_tasks:
+    - name: Validar sistema operativo
+      ansible.builtin.import_tasks: ../shared/tasks/assert-debian.yml
+  roles:
+    - role: caprover

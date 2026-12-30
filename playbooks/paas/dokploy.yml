@@ -1,0 +1,15 @@
+---
+# PaaS com dashboard sobre Docker Swarm e Traefik. Usa o instalador oficial.
+# ATENÇÃO: o instalador faz 'docker swarm leave --force'; o playbook recusa-se
+# a correr num servidor que já pertença a outro Swarm.
+# Portas: 80, 443; 3000 só até configurares um domínio.
+#
+# ansible-playbook -i inventories/<ambiente> playbooks/paas/dokploy.yml
+- name: Instalar Dokploy
+  hosts: "{{ target_hosts | default('servers') }}"
+  become: true
+  pre_tasks:
+    - name: Validar sistema operativo
+      ansible.builtin.import_tasks: ../shared/tasks/assert-debian.yml
+  roles:
+    - role: dokploy

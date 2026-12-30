@@ -1,0 +1,10 @@
+---
+# Domínio base: as apps ficam em <app>.<dokku_domain>
+dokku_domain: "{{ ansible_facts['fqdn'] }}"
+# Conteúdo da chave pública autorizada a fazer git push
+dokku_admin_ssh_key: ""
+dokku_plugins: []
+# Exemplo:
+# dokku_plugins:
+#   - { name: postgres, url: https://github.com/dokku/dokku-postgres.git }
+#   - { name: letsencrypt, url: https://github.com/dokku/dokku-letsencrypt.git }

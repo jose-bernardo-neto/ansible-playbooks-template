@@ -1,0 +1,7 @@
+---
+dokploy_installer_url: https://dokploy.com/install.sh
+# Vazio = última versão estável. Ex.: v0.26.0
+dokploy_version: ""
+# IP anunciado no Swarm
+dokploy_advertise_addr: "{{ ansible_facts['default_ipv4']['address'] }}"
+dokploy_min_memory_mb: 1800

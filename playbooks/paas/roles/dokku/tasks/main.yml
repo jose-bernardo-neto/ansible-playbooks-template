@@ -1,0 +1,63 @@
+---
+- name: Exigir chave SSH de administração
+  ansible.builtin.assert:
+    that: dokku_admin_ssh_key | length > 0
+    fail_msg: Define dokku_admin_ssh_key com a chave pública que fará git push.
+    quiet: true
+
+- name: Instalar dependências
+  ansible.builtin.apt:
+    name:
+      - debconf-utils
+      - python3-debian
+    state: present
+
+- name: Adicionar repositório oficial do Dokku
+  ansible.builtin.deb822_repository:
+    name: dokku
+    types: deb
+    uris: "https://packagecloud.io/dokku/dokku/{{ ansible_facts['distribution'] | lower }}/"
+    suites: "{{ ansible_facts['distribution_release'] }}"
+    components: main
+    signed_by: https://packagecloud.io/dokku/dokku/gpgkey
+  register: dokku_repository
+
+- name: Guardar chave pública de administração
+  ansible.builtin.copy:
+    dest: /root/.dokku-admin.pub
+    content: "{{ dokku_admin_ssh_key }}\n"
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Responder às perguntas de instalação
+  ansible.builtin.debconf:
+    name: dokku
+    question: "{{ item.question }}"
+    value: "{{ item.value }}"
+    vtype: "{{ item.vtype }}"
+  loop:
+    - { question: dokku/vhost_enable, value: "true", vtype: boolean }
+    - { question: dokku/hostname, value: "{{ dokku_domain }}", vtype: string }
+    - { question: dokku/key_file, value: /root/.dokku-admin.pub, vtype: string }
+
+- name: Instalar Dokku
+  ansible.builtin.apt:
+    name: dokku
+    state: present
+    update_cache: "{{ dokku_repository is changed }}"
+
+- name: Listar plugins instalados
+  ansible.builtin.command:
+    argv: [dokku, plugin:list]
+  register: dokku_installed_plugins
+  changed_when: false
+
+- name: Instalar plugins
+  ansible.builtin.command:
+    argv: [dokku, plugin:install, "{{ item.url }}", "{{ item.name }}"]
+  loop: "{{ dokku_plugins }}"
+  loop_control:
+    label: "{{ item.name }}"
+  when: dokku_installed_plugins.stdout is not search('(?m)^\s*' ~ item.name ~ '\s')
+  changed_when: true

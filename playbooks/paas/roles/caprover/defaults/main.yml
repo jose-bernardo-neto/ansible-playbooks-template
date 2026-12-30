@@ -1,0 +1,11 @@
+---
+caprover_installer_url: https://get.caprover.com
+# Domínio raiz sem '*.'. Vazio salta a verificação de DNS
+caprover_domain: ""
+caprover_image: caprover/caprover:latest
+# Decisão tua: o playbook nunca aceita os termos por omissão
+caprover_accept_terms: false
+# true: só audita o servidor, sem instalar nada
+caprover_check_only: false
+# O teste externo do instalador contacta check-host.net
+caprover_skip_external_check: true

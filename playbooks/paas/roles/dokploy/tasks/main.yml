@@ -1,0 +1,61 @@
+---
+- name: Validar memória
+  ansible.builtin.assert:
+    that: ansible_facts['memtotal_mb'] >= dokploy_min_memory_mb
+    fail_msg: O Dokploy precisa de pelo menos 2 GB de RAM.
+    quiet: true
+
+- name: Verificar estado do Swarm
+  ansible.builtin.command:
+    argv:
+      - docker
+      - info
+      - --format
+      - "{% raw %}{{ .Swarm.LocalNodeState }}{% endraw %}"
+  register: dokploy_swarm
+  changed_when: false
+  failed_when: false
+
+- name: Verificar instalação existente
+  ansible.builtin.command:
+    argv: [docker, service, inspect, dokploy]
+  register: dokploy_service
+  changed_when: false
+  failed_when: false
+
+- name: Proteger Swarm existente
+  ansible.builtin.assert:
+    that: dokploy_service.rc == 0 or dokploy_swarm.stdout | default('') != 'active'
+    fail_msg: Este servidor já pertence a um Swarm e o instalador do Dokploy iria destruí-lo.
+    quiet: true
+
+- name: Instalar Dokploy
+  when: dokploy_service.rc != 0
+  block:
+    - name: Descarregar instalador oficial
+      ansible.builtin.get_url:
+        url: "{{ dokploy_installer_url }}"
+        dest: /root/dokploy-install.sh
+        owner: root
+        group: root
+        mode: "0700"
+
+    - name: Executar instalador oficial
+      ansible.builtin.command:
+        argv: [bash, /root/dokploy-install.sh]
+      environment: >-
+        {{ {'ADVERTISE_ADDR': dokploy_advertise_addr}
+        | combine({'DOKPLOY_VERSION': dokploy_version} if dokploy_version | length > 0 else {}) }}
+      changed_when: true
+
+- name: Aguardar pelo dashboard
+  ansible.builtin.uri:
+    url: http://127.0.0.1:3000
+  register: dokploy_health
+  until: dokploy_health is succeeded
+  retries: 40
+  delay: 5
+
+- name: Indicar próximos passos
+  ansible.builtin.debug:
+    msg: "Dokploy pronto em http://{{ ansible_host | default(inventory_hostname) }}:3000. Cria já a conta de administrador."

@@ -1,0 +1,15 @@
+---
+# PaaS com dashboard. Usa o instalador oficial, descarregado para ficheiro.
+# Requer: 2 CPU, 2 GB RAM, 30 GB livres e login root por chave (ver
+# ssh_hardening_permit_root_login: prohibit-password).
+# Portas: 80, 443; 8000, 6001 e 6002 só até configurares um domínio.
+#
+# ansible-playbook -i inventories/<ambiente> playbooks/paas/coolify.yml
+- name: Instalar Coolify
+  hosts: "{{ target_hosts | default('servers') }}"
+  become: true
+  pre_tasks:
+    - name: Validar sistema operativo
+      ansible.builtin.import_tasks: ../shared/tasks/assert-debian.yml
+  roles:
+    - role: coolify
