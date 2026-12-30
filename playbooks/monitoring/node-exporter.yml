@@ -1,0 +1,13 @@
+---
+# Métricas do servidor para o Prometheus. Binário oficial com checksum validado
+# e serviço systemd isolado. Só escuta em localhost por omissão.
+#
+# ansible-playbook -i inventories/<ambiente> playbooks/monitoring/node-exporter.yml
+- name: Instalar node_exporter
+  hosts: "{{ target_hosts | default('servers') }}"
+  become: true
+  pre_tasks:
+    - name: Validar sistema operativo
+      ansible.builtin.import_tasks: ../shared/tasks/assert-debian.yml
+  roles:
+    - role: node_exporter

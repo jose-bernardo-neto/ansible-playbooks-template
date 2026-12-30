@@ -1,0 +1,13 @@
+---
+# Requer Docker. Página de estado e alertas de disponibilidade. Só em
+# localhost: publica-a através do reverse proxy.
+#
+# ansible-playbook -i inventories/<ambiente> playbooks/monitoring/uptime-kuma.yml
+- name: Instalar Uptime Kuma
+  hosts: "{{ target_hosts | default('servers') }}"
+  become: true
+  pre_tasks:
+    - name: Validar sistema operativo
+      ansible.builtin.import_tasks: ../shared/tasks/assert-debian.yml
+  roles:
+    - role: uptime_kuma

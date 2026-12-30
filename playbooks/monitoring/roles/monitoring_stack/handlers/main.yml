@@ -1,0 +1,8 @@
+---
+- name: Reiniciar serviços de monitorização
+  community.docker.docker_compose_v2:
+    project_src: "{{ monitoring_stack_dir }}"
+    state: restarted
+    services:
+      - prometheus
+      - grafana

@@ -1,0 +1,24 @@
+# {{ ansible_managed }}
+{% raw %}
+groups:
+  - name: servidor
+    rules:
+      - alert: AlvoEmBaixo
+        expr: up == 0
+        for: 5m
+        labels: { severity: critical }
+        annotations:
+          summary: "{{ $labels.instance }} não responde há 5 minutos"
+      - alert: DiscoQuaseCheio
+        expr: node_filesystem_avail_bytes{fstype!~"tmpfs|overlay"} / node_filesystem_size_bytes < 0.10
+        for: 15m
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $labels.instance }}: menos de 10% livre em {{ $labels.mountpoint }}"
+      - alert: MemoriaQuaseEsgotada
+        expr: node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes < 0.10
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $labels.instance }}: menos de 10% de memória disponível"
+{% endraw %}

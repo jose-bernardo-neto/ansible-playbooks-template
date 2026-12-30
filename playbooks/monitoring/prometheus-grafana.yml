@@ -1,0 +1,15 @@
+---
+# Requer Docker. Prometheus, Grafana, node_exporter e cAdvisor com Compose, já
+# ligados entre si e com alertas básicos. Só em localhost: usa um túnel SSH ou
+# o reverse proxy. Sugestão: importa os dashboards 1860 e 14282 no Grafana.
+# Obrigatório: monitoring_stack_grafana_password (no Vault)
+#
+# ansible-playbook -i inventories/<ambiente> playbooks/monitoring/prometheus-grafana.yml
+- name: Instalar Prometheus e Grafana
+  hosts: "{{ target_hosts | default('servers') }}"
+  become: true
+  pre_tasks:
+    - name: Validar sistema operativo
+      ansible.builtin.import_tasks: ../shared/tasks/assert-debian.yml
+  roles:
+    - role: monitoring_stack

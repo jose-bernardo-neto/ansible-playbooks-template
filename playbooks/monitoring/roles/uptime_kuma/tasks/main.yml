@@ -1,0 +1,23 @@
+---
+- name: Criar diretório
+  ansible.builtin.file:
+    path: "{{ uptime_kuma_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0750"
+
+- name: Escrever compose.yml
+  ansible.builtin.template:
+    src: compose.yml.j2
+    dest: "{{ uptime_kuma_dir }}/compose.yml"
+    owner: root
+    group: root
+    mode: "0640"
+
+- name: Arrancar Uptime Kuma
+  community.docker.docker_compose_v2:
+    project_src: "{{ uptime_kuma_dir }}"
+    state: present
+    wait: true
+    wait_timeout: 240

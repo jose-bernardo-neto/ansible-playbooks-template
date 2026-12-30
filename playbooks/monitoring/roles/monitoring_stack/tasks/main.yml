@@ -1,0 +1,69 @@
+---
+- name: Exigir palavra-passe do Grafana
+  ansible.builtin.assert:
+    that: monitoring_stack_grafana_password | length >= 12
+    fail_msg: Define monitoring_stack_grafana_password com pelo menos 12 caracteres (no Ansible Vault).
+    quiet: true
+  no_log: true
+
+- name: Criar diretórios
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  loop:
+    - "{{ monitoring_stack_dir }}"
+    - "{{ monitoring_stack_dir }}/prometheus"
+    - "{{ monitoring_stack_dir }}/grafana"
+
+- name: Escrever segredos do Grafana
+  ansible.builtin.template:
+    src: grafana.env.j2
+    dest: "{{ monitoring_stack_dir }}/grafana.env"
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+
+- name: Escrever configuração do Prometheus e do Grafana
+  ansible.builtin.template:
+    src: "{{ item.src }}"
+    dest: "{{ monitoring_stack_dir }}/{{ item.dest }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - { src: prometheus.yml.j2, dest: prometheus/prometheus.yml }
+    - { src: alerts.yml.j2, dest: prometheus/alerts.yml }
+    - { src: datasource.yml.j2, dest: grafana/datasource.yml }
+  notify: Reiniciar serviços de monitorização
+
+- name: Escrever compose.yml
+  ansible.builtin.template:
+    src: compose.yml.j2
+    dest: "{{ monitoring_stack_dir }}/compose.yml"
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Arrancar stack
+  community.docker.docker_compose_v2:
+    project_src: "{{ monitoring_stack_dir }}"
+    state: present
+    remove_orphans: true
+
+- name: Aplicar alterações pendentes
+  ansible.builtin.meta: flush_handlers
+
+- name: Confirmar que os serviços respondem
+  ansible.builtin.uri:
+    url: "{{ item }}"
+  loop:
+    - "http://{{ monitoring_stack_bind }}:{{ monitoring_stack_prometheus_port }}/-/ready"
+    - "http://{{ monitoring_stack_bind }}:{{ monitoring_stack_grafana_port }}/api/health"
+  register: monitoring_stack_health
+  until: monitoring_stack_health is succeeded
+  retries: 30
+  delay: 3

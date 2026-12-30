@@ -1,0 +1,15 @@
+---
+monitoring_stack_dir: /opt/monitoring
+monitoring_stack_bind: 127.0.0.1
+monitoring_stack_grafana_port: 3030
+monitoring_stack_prometheus_port: 9090
+monitoring_stack_grafana_user: admin
+monitoring_stack_grafana_password: ""
+monitoring_stack_retention: 15d
+# Outros servidores com node_exporter. Ex.: ["10.0.0.5:9100"]
+monitoring_stack_extra_targets: []
+monitoring_stack_images:
+  prometheus: prom/prometheus:v3.17.0
+  grafana: grafana/grafana:13.4.1
+  node_exporter: prom/node-exporter:v1.13.1
+  cadvisor: ghcr.io/google/cadvisor:v0.62.0

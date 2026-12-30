@@ -1,0 +1,12 @@
+# {{ ansible_managed }}
+services:
+  uptime-kuma:
+    image: {{ uptime_kuma_image }}
+    restart: unless-stopped
+    ports:
+      - "{{ uptime_kuma_bind }}:{{ uptime_kuma_port }}:3001"
+    volumes:
+      - data:/app/data
+
+volumes:
+  data:
