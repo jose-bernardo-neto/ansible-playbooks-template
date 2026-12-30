@@ -1,0 +1,35 @@
+---
+- name: Verificar certificados existentes
+  ansible.builtin.stat:
+    path: "/etc/letsencrypt/live/{{ item.domain }}/fullchain.pem"
+  loop: "{{ nginx_proxy_sites }}"
+  loop_control:
+    label: "{{ item.domain }}"
+  register: nginx_proxy_certificates
+
+- name: Escrever configuração dos sites
+  ansible.builtin.template:
+    src: vhost.conf.j2
+    dest: "/etc/nginx/sites-available/{{ item.item.domain }}.conf"
+    owner: root
+    group: root
+    mode: "0644"
+  loop: "{{ nginx_proxy_certificates.results }}"
+  loop_control:
+    label: "{{ item.item.domain }}"
+  notify: Recarregar Nginx
+
+- name: Ativar sites
+  ansible.builtin.file:
+    src: "/etc/nginx/sites-available/{{ item.domain }}.conf"
+    dest: "/etc/nginx/sites-enabled/{{ item.domain }}.conf"
+    state: link
+  loop: "{{ nginx_proxy_sites }}"
+  loop_control:
+    label: "{{ item.domain }}"
+  notify: Recarregar Nginx
+
+- name: Validar configuração do Nginx
+  ansible.builtin.command:
+    argv: [nginx, -t]
+  changed_when: false

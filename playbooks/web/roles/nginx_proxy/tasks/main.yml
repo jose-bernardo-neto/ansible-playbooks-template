@@ -1,0 +1,76 @@
+---
+- name: Validar variáveis
+  ansible.builtin.assert:
+    that:
+      - nginx_proxy_sites | length > 0
+      - >-
+        not nginx_proxy_letsencrypt or
+        (nginx_proxy_letsencrypt_agree_tos and nginx_proxy_letsencrypt_email | length > 0)
+    fail_msg: Define nginx_proxy_sites e, para HTTPS, o email e a aceitação dos termos do Let's Encrypt.
+    quiet: true
+
+- name: Instalar Nginx
+  ansible.builtin.apt:
+    name: "{{ ['nginx'] + (['certbot'] if nginx_proxy_letsencrypt else []) }}"
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Criar diretório dos desafios ACME
+  ansible.builtin.file:
+    path: "{{ nginx_proxy_webroot }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Remover site por omissão
+  ansible.builtin.file:
+    path: /etc/nginx/sites-enabled/default
+    state: absent
+  notify: Recarregar Nginx
+
+- name: Escrever definições comuns
+  ansible.builtin.template:
+    src: proxy-common.conf.j2
+    dest: /etc/nginx/conf.d/00-proxy-common.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Recarregar Nginx
+
+- name: Configurar sites
+  ansible.builtin.include_tasks: vhosts.yml
+
+- name: Ativar Nginx
+  ansible.builtin.systemd_service:
+    name: nginx
+    state: started
+    enabled: true
+
+- name: Obter certificados
+  when: nginx_proxy_letsencrypt
+  block:
+    - name: Aplicar sites em HTTP antes de pedir certificados
+      ansible.builtin.meta: flush_handlers
+
+    - name: Pedir certificados em falta
+      ansible.builtin.command:
+        argv:
+          - certbot
+          - certonly
+          - --webroot
+          - --webroot-path={{ nginx_proxy_webroot }}
+          - --domain={{ item.domain }}
+          - --email={{ nginx_proxy_letsencrypt_email }}
+          - --agree-tos
+          - --no-eff-email
+          - --non-interactive
+          - --deploy-hook=systemctl reload nginx
+        creates: "/etc/letsencrypt/live/{{ item.domain }}/fullchain.pem"
+      loop: "{{ nginx_proxy_sites }}"
+      loop_control:
+        label: "{{ item.domain }}"
+
+    - name: Reconfigurar sites já com HTTPS
+      ansible.builtin.include_tasks: vhosts.yml

@@ -1,0 +1,13 @@
+---
+# Alternativa ao Caddy. HTTP por omissão; com nginx_proxy_letsencrypt=true
+# emite e renova certificados com o Certbot (o DNS já tem de apontar para cá).
+#
+# ansible-playbook -i inventories/<ambiente> playbooks/web/nginx-proxy.yml
+- name: Instalar Nginx como reverse proxy
+  hosts: "{{ target_hosts | default('servers') }}"
+  become: true
+  pre_tasks:
+    - name: Validar sistema operativo
+      ansible.builtin.import_tasks: ../shared/tasks/assert-debian.yml
+  roles:
+    - role: nginx_proxy

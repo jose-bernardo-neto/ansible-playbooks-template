@@ -1,0 +1,7 @@
+---
+# Email para avisos do Let's Encrypt (opcional)
+caddy_acme_email: ""
+# Obrigatório. Exemplo:
+# caddy_sites:
+#   - { address: app.example.com, upstream: "127.0.0.1:8081" }
+caddy_sites: []

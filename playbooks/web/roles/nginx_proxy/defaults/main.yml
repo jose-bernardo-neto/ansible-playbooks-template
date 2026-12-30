@@ -1,0 +1,11 @@
+---
+# Obrigatório. Exemplo:
+# nginx_proxy_sites:
+#   - { domain: app.example.com, upstream: "http://127.0.0.1:8081" }
+nginx_proxy_sites: []
+nginx_proxy_client_max_body_size: 25m
+nginx_proxy_letsencrypt: false
+nginx_proxy_letsencrypt_email: ""
+# Decisão tua: https://letsencrypt.org/repository/
+nginx_proxy_letsencrypt_agree_tos: false
+nginx_proxy_webroot: /var/www/letsencrypt
