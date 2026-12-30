@@ -1,0 +1,11 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Agendar backup com Restic
+
+[Timer]
+OnCalendar={{ restic_backup_schedule }}
+RandomizedDelaySec=15m
+Persistent=true
+
+[Install]
+WantedBy=timers.target

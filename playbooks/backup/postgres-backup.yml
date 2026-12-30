@@ -1,0 +1,13 @@
+---
+# Dump diário de cada base de dados (formato custom, para pg_restore) e dos
+# utilizadores. Escreve em /var/backups/postgresql, que o restic-backup inclui.
+#
+# ansible-playbook -i inventories/<ambiente> playbooks/backup/postgres-backup.yml
+- name: Agendar dumps do PostgreSQL
+  hosts: "{{ target_hosts | default('servers') }}"
+  become: true
+  pre_tasks:
+    - name: Validar sistema operativo
+      ansible.builtin.import_tasks: ../shared/tasks/assert-debian.yml
+  roles:
+    - role: postgres_backup

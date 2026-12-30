@@ -1,0 +1,9 @@
+#!/bin/sh
+# {{ ansible_managed }}
+# Executa um comando com as credenciais do Restic carregadas.
+# Ex.: restic-backup-env restic snapshots
+set -eu
+set -a
+. /etc/restic/env
+set +a
+exec "$@"

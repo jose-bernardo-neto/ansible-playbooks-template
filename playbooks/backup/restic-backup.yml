@@ -1,0 +1,15 @@
+---
+# Backups cifrados e incrementais para S3, SFTP, B2 ou disco, com retenção e
+# verificação. Restaurar: restic-backup-env restic restore latest --target /tmp/r
+# Obrigatório: restic_backup_repository e restic_backup_password (no Vault).
+# Guarda a palavra-passe fora do servidor: sem ela não há restauro.
+#
+# ansible-playbook -i inventories/<ambiente> playbooks/backup/restic-backup.yml
+- name: Agendar backups com Restic
+  hosts: "{{ target_hosts | default('servers') }}"
+  become: true
+  pre_tasks:
+    - name: Validar sistema operativo
+      ansible.builtin.import_tasks: ../shared/tasks/assert-debian.yml
+  roles:
+    - role: restic_backup

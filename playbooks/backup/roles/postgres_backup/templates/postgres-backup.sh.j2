@@ -1,0 +1,21 @@
+#!/bin/bash
+# {{ ansible_managed }}
+set -euo pipefail
+umask 077
+
+dir={{ postgres_backup_dir | quote }}
+stamp=$(date +%Y%m%dT%H%M%S)
+export PGPORT={{ postgres_backup_port }}
+
+pg_dumpall --globals-only > "$dir/globals-$stamp.sql"
+
+databases=$(psql -XAtc "SELECT datname FROM pg_database WHERE datallowconn AND NOT datistemplate")
+while IFS= read -r db; do
+  # .part garante que um dump interrompido nunca passa por válido
+  pg_dump --format=custom --file="$dir/$db-$stamp.dump.part" "$db"
+  mv "$dir/$db-$stamp.dump.part" "$dir/$db-$stamp.dump"
+done <<< "$databases"
+
+# Só chega aqui se todos os dumps tiverem corrido bem
+find "$dir" -maxdepth 1 -type f \( -name '*.dump' -o -name '*.dump.part' -o -name 'globals-*.sql' \) \
+  -mtime +{{ postgres_backup_retention_days }} -delete

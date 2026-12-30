@@ -1,0 +1,5 @@
+---
+postgres_backup_dir: /var/backups/postgresql
+postgres_backup_schedule: "*-*-* 01:30:00"
+postgres_backup_retention_days: 7
+postgres_backup_port: 5432

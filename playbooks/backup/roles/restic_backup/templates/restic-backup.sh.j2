@@ -1,0 +1,19 @@
+#!/bin/sh
+# {{ ansible_managed }}
+set -eu
+set -a
+. /etc/restic/env
+set +a
+
+restic backup --tag ansible \
+{% for exclude in restic_backup_excludes %}
+  --exclude {{ exclude | quote }} \
+{% endfor %}
+  {{ restic_backup_paths | map('quote') | join(' ') }}
+
+restic forget --tag ansible --prune \
+  --keep-daily {{ restic_backup_keep_daily }} \
+  --keep-weekly {{ restic_backup_keep_weekly }} \
+  --keep-monthly {{ restic_backup_keep_monthly }}
+
+restic check
