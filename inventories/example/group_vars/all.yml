@@ -1,0 +1,11 @@
+---
+# Qualquer variável de roles/*/defaults/main.yml pode ser redefinida aqui.
+# Segredos: usa `ansible-vault encrypt_string` ou um ficheiro cifrado.
+server_bootstrap_timezone: Africa/Luanda
+server_bootstrap_admin_user: deploy
+server_bootstrap_admin_ssh_keys:
+  - ssh-ed25519 AAAA_SUBSTITUI_PELA_TUA_CHAVE_PUBLICA deploy@example.com
+
+firewall_ufw_rules:
+  - { port: "80", proto: tcp }
+  - { port: "443", proto: tcp }

@@ -1,0 +1,16 @@
+# Inventários reais e segredos nunca vão para o repositório público
+inventories/*
+!inventories/example/
+*.vault
+.vault-pass*
+vault-password*
+*.pem
+*.key
+.env
+
+# Artefactos locais
+.ansible/
+*.retry
+reports/
+collections/ansible_collections/
+.venv/

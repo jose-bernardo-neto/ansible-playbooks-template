@@ -1,0 +1,10 @@
+---
+- name: Confirmar que o sistema é suportado (Debian 12+ ou Ubuntu 22.04+)
+  ansible.builtin.assert:
+    that:
+      - ansible_facts['distribution'] in ['Debian', 'Ubuntu']
+      - >-
+        ansible_facts['distribution_version'] is version('12' if ansible_facts['distribution'] == 'Debian' else '22.04', '>=')
+    fail_msg: >-
+      {{ ansible_facts['distribution'] }} {{ ansible_facts['distribution_version'] }} não é suportado por este template.
+    quiet: true
