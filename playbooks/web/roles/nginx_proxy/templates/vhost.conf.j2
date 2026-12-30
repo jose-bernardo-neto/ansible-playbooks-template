@@ -5,6 +5,7 @@ server {
     listen 80;
     listen [::]:80;
     server_name {{ site.domain }};
+    server_tokens off;
 
     location /.well-known/acme-challenge/ {
         root {{ nginx_proxy_webroot }};
@@ -20,6 +21,7 @@ server {
     listen 443 ssl;
     listen [::]:443 ssl;
     server_name {{ site.domain }};
+    server_tokens off;
 
     ssl_certificate     /etc/letsencrypt/live/{{ site.domain }}/fullchain.pem;
     ssl_certificate_key /etc/letsencrypt/live/{{ site.domain }}/privkey.pem;
