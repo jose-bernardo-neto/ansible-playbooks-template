@@ -20,14 +20,22 @@
   register: docker_install_daemon_current
   when: docker_install_daemon_file.stat.exists
 
+- name: Calcular configuração final
+  ansible.builtin.set_fact:
+    docker_install_daemon_before: "{{ docker_install_daemon_existing }}"
+    docker_install_daemon_after: "{{ docker_install_daemon_existing | combine(docker_install_daemon_settings, recursive=true) }}"
+  vars:
+    docker_install_daemon_existing: >-
+      {{ docker_install_daemon_current.content | b64decode | from_json if docker_install_daemon_file.stat.exists else {} }}
+
+# Compara valores e não texto: outras ferramentas (Dokku, Coolify) formatam o ficheiro à sua maneira
 - name: Escrever daemon.json
   ansible.builtin.copy:
     dest: /etc/docker/daemon.json
-    content: >-
-      {{ (docker_install_daemon_current.content | b64decode | from_json if docker_install_daemon_file.stat.exists else {})
-      | combine(docker_install_daemon_settings, recursive=true) | to_nice_json }}
+    content: "{{ docker_install_daemon_after | to_nice_json }}\n"
     owner: root
     group: root
     mode: "0644"
     validate: dockerd --validate --config-file=%s
+  when: docker_install_daemon_before != docker_install_daemon_after
   notify: Reiniciar Docker
