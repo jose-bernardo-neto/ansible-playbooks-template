@@ -47,6 +47,20 @@
     state: present
     update_cache: "{{ dokku_repository is changed }}"
 
+# O pacote só importa a chave na primeira instalação, e em silêncio se falhar
+- name: Verificar se a chave de administração está registada
+  ansible.builtin.command:
+    argv: [grep, -qF, "{{ dokku_admin_ssh_key.split()[1] }}", /home/dokku/.ssh/authorized_keys]
+  register: dokku_admin_key
+  changed_when: false
+  failed_when: false
+
+- name: Registar chave de administração
+  ansible.builtin.command:
+    argv: [dokku, ssh-keys:add, admin, /root/.dokku-admin.pub]
+  when: dokku_admin_key.rc != 0
+  changed_when: true
+
 - name: Listar plugins instalados
   ansible.builtin.command:
     argv: [dokku, plugin:list]

@@ -37,8 +37,9 @@ case $scenario in
     verify='k3s kubectl get nodes' ;;
   dokku)
     playbooks=(paas/dokku)
-    vars='{"dokku_domain":"dokku.test","dokku_admin_ssh_key":"ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA ci"}'
-    verify='dokku apps:create teste && dokku domains:report teste | grep -q teste.dokku.test && dokku ssh-keys:list | grep -q admin' ;;
+    ssh-keygen -q -t ed25519 -N '' -C ci -f "$work/key"
+    vars="{\"dokku_domain\":\"dokku.test\",\"dokku_admin_ssh_key\":\"$(cat "$work/key.pub")\"}"
+    verify='dokku apps:create teste && dokku domains:report teste && dokku domains:report teste | grep -q teste.dokku.test && dokku ssh-keys:list && dokku ssh-keys:list | grep -q admin' ;;
   coolify)
     playbooks=(paas/coolify)
     vars="{\"coolify_root_username\":\"admin\",\"coolify_root_email\":\"admin@example.com\",\"coolify_root_password\":\"Aa1!$secret\"}" ;;
