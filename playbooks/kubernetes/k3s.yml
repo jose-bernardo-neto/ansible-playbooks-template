@@ -1,0 +1,25 @@
+---
+# Cluster K3s com um servidor (grupo k3s_server) e zero ou mais agentes
+# (grupo k3s_agent). Para alta disponibilidade usa k3s-io/k3s-ansible.
+# Entre nós: 6443/tcp, 10250/tcp e 8472/udp (nunca expostas à Internet).
+#
+# ansible-playbook -i inventories/<ambiente> playbooks/kubernetes/k3s.yml
+- name: Instalar servidor K3s
+  hosts: k3s_server
+  become: true
+  pre_tasks:
+    - name: Validar sistema operativo
+      ansible.builtin.import_tasks: ../shared/tasks/assert-debian.yml
+  roles:
+    - role: k3s
+      k3s_role: server
+
+- name: Instalar agentes K3s
+  hosts: k3s_agent
+  become: true
+  pre_tasks:
+    - name: Validar sistema operativo
+      ansible.builtin.import_tasks: ../shared/tasks/assert-debian.yml
+  roles:
+    - role: k3s
+      k3s_role: agent

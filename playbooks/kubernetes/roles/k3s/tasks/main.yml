@@ -1,0 +1,61 @@
+---
+- name: Validar topologia
+  ansible.builtin.assert:
+    that: groups['k3s_server'] | default([]) | length == 1
+    fail_msg: Este template suporta exatamente um host em k3s_server.
+    quiet: true
+
+- name: Verificar versão instalada
+  ansible.builtin.command:
+    argv: [/usr/local/bin/k3s, --version]
+  register: k3s_installed
+  changed_when: false
+  failed_when: false
+
+- name: Ler token do servidor
+  ansible.builtin.slurp:
+    src: /var/lib/rancher/k3s/server/node-token
+  delegate_to: "{{ groups['k3s_server'][0] }}"
+  register: k3s_token
+  when: k3s_role == 'agent'
+  no_log: true
+
+- name: Instalar ou atualizar K3s
+  when: k3s_version not in k3s_installed.stdout | default('')
+  block:
+    - name: Descarregar instalador oficial
+      ansible.builtin.get_url:
+        url: https://get.k3s.io
+        dest: /root/k3s-install.sh
+        owner: root
+        group: root
+        mode: "0700"
+
+    - name: Executar instalador do servidor
+      ansible.builtin.command:
+        argv: "{{ ['sh', '/root/k3s-install.sh', 'server'] + k3s_server_args + k3s_extra_server_args }}"
+      environment:
+        INSTALL_K3S_VERSION: "{{ k3s_version }}"
+      when: k3s_role == 'server'
+      changed_when: true
+
+    - name: Executar instalador do agente
+      ansible.builtin.command:
+        argv: "{{ ['sh', '/root/k3s-install.sh', 'agent'] + k3s_agent_args }}"
+      environment:
+        INSTALL_K3S_VERSION: "{{ k3s_version }}"
+        K3S_URL: "https://{{ k3s_server_address }}:6443"
+        K3S_TOKEN: "{{ k3s_token.content | b64decode | trim }}"
+      when: k3s_role == 'agent'
+      changed_when: true
+      no_log: true
+
+- name: Aguardar que o nó fique pronto
+  ansible.builtin.command:
+    argv: [k3s, kubectl, wait, --for=condition=Ready, "node/{{ ansible_facts['hostname'] | lower }}", --timeout=10s]
+  delegate_to: "{{ groups['k3s_server'][0] }}"
+  register: k3s_node
+  until: k3s_node.rc == 0
+  retries: 20
+  delay: 5
+  changed_when: false

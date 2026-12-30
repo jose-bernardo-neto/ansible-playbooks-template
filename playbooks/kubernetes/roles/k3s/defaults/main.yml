@@ -1,0 +1,12 @@
+---
+k3s_version: v1.37.4+k3s1
+# server | agent (definido pelo playbook)
+k3s_role: server
+# IP do servidor acessível pelos agentes
+k3s_server_address: "{{ hostvars[groups['k3s_server'][0]].ansible_facts['default_ipv4']['address'] }}"
+k3s_server_args:
+  - --write-kubeconfig-mode=600
+  - --secrets-encryption
+# Acrescenta --disable=traefik se fores usar outro ingress
+k3s_extra_server_args: []
+k3s_agent_args: []
