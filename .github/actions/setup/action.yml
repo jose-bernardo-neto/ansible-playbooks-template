@@ -1,0 +1,17 @@
+---
+name: Preparar Ansible
+description: Instala o Ansible, os linters e as coleções
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        python3 -m venv "$RUNNER_TEMP/venv"
+        "$RUNNER_TEMP/venv/bin/pip" install --quiet -r tests/requirements.txt
+        echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
+    - name: Instalar coleções (Galaxy ou, em alternativa, GitHub)
+      shell: bash
+      run: |
+        { ansible-galaxy collection install -r requirements.yml &&
+          ansible-galaxy collection install -r tests/requirements.yml; } ||
+          ansible-galaxy collection install --no-deps -r tests/collections-github.yml

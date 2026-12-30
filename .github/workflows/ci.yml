@@ -1,0 +1,68 @@
+---
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - run: yamllint --strict .
+      - run: ansible-lint
+      - name: Verificar sintaxe
+        run: ls playbooks/*/*.yml | xargs -P 4 -I{} ansible-playbook -i inventories/example --syntax-check {}
+
+  containers:
+    name: ${{ matrix.scenario }} (${{ matrix.base }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        base: ["debian:13", "ubuntu:24.04"]
+        scenario:
+          - bootstrap
+          - update
+          - ssh
+          - fail2ban
+          - auto-updates
+          - lynis
+          - caddy
+          - nginx
+          - redis
+          - node-exporter
+          - postgresql
+          - restic
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - run: tests/run-container.sh "${{ matrix.base }}" "${{ matrix.scenario }}"
+
+  vm:
+    name: ${{ matrix.scenario }} (VM)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        scenario: [system, docker, monitoring, k3s, dokku, coolify, dokploy, caprover-check]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - run: tests/run-vm.sh "${{ matrix.scenario }}"

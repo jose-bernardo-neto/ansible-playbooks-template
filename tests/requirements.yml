@@ -1,0 +1,5 @@
+---
+# Usado só nos testes em containers
+collections:
+  - name: containers.podman
+    version: ">=1.16.0,<2.0.0"
