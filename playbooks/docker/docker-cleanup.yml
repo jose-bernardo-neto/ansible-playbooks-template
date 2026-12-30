@@ -1,0 +1,13 @@
+---
+# Temporizador systemd que remove containers parados, redes e imagens sem uso.
+# Nunca apaga volumes.
+#
+# ansible-playbook -i inventories/<ambiente> playbooks/docker/docker-cleanup.yml
+- name: Agendar limpeza do Docker
+  hosts: "{{ target_hosts | default('servers') }}"
+  become: true
+  pre_tasks:
+    - name: Validar sistema operativo
+      ansible.builtin.import_tasks: ../shared/tasks/assert-debian.yml
+  roles:
+    - role: docker_cleanup

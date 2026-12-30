@@ -1,0 +1,7 @@
+---
+docker_hardening_settings:
+  # Impede que processos ganhem privilégios por setuid dentro dos containers
+  no-new-privileges: true
+  # Isola containers entre si na bridge por omissão (redes Compose não são afetadas)
+  icc: false
+  userland-proxy: false

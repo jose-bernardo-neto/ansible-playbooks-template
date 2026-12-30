@@ -1,0 +1,6 @@
+---
+docker_cleanup_schedule: "Sun *-*-* 03:30:00"
+# Só remove o que tem mais do que esta idade
+docker_cleanup_older_than: 168h
+# true remove também imagens com tag que nenhum container usa
+docker_cleanup_all_images: false

@@ -1,0 +1,51 @@
+---
+- name: Remover pacotes em conflito
+  ansible.builtin.apt:
+    name: "{{ docker_install_conflicting_packages }}"
+    state: absent
+
+- name: Remover definição antiga do repositório
+  ansible.builtin.file:
+    path: /etc/apt/sources.list.d/docker.list
+    state: absent
+
+- name: Instalar dependências do repositório
+  ansible.builtin.apt:
+    name:
+      - ca-certificates
+      - python3-debian
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Adicionar repositório oficial do Docker
+  ansible.builtin.deb822_repository:
+    name: docker
+    types: deb
+    uris: "https://download.docker.com/linux/{{ ansible_facts['distribution'] | lower }}"
+    suites: "{{ ansible_facts['distribution_release'] }}"
+    components: stable
+    signed_by: "https://download.docker.com/linux/{{ ansible_facts['distribution'] | lower }}/gpg"
+  register: docker_install_repository
+
+- name: Instalar Docker Engine
+  ansible.builtin.apt:
+    name: "{{ docker_install_packages }}"
+    state: present
+    update_cache: "{{ docker_install_repository is changed }}"
+
+- name: Configurar daemon
+  ansible.builtin.include_tasks: daemon_json.yml
+
+- name: Ativar Docker
+  ansible.builtin.systemd_service:
+    name: docker
+    state: started
+    enabled: true
+
+- name: Adicionar utilizadores ao grupo docker
+  ansible.builtin.user:
+    name: "{{ item }}"
+    groups: docker
+    append: true
+  loop: "{{ docker_install_users }}"

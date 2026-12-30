@@ -1,0 +1,14 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Filtrar portas publicadas pelo Docker (DOCKER-USER)
+Requires=docker.service
+After=docker.service
+PartOf=docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/docker-user-firewall
+
+[Install]
+WantedBy=docker.service

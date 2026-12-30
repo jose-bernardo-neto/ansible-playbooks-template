@@ -1,0 +1,14 @@
+---
+# Requer Docker instalado. A primeira execução reinicia o daemon (e os
+# containers). live-restore é incompatível com Swarm, logo com Dokploy e
+# CapRover: nesses servidores o playbook desliga essa opção sozinho.
+#
+# ansible-playbook -i inventories/<ambiente> playbooks/docker/docker-hardening.yml
+- name: Endurecer o daemon Docker
+  hosts: "{{ target_hosts | default('servers') }}"
+  become: true
+  pre_tasks:
+    - name: Validar sistema operativo
+      ansible.builtin.import_tasks: ../shared/tasks/assert-debian.yml
+  roles:
+    - role: docker_hardening

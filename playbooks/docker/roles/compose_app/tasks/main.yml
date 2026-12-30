@@ -1,0 +1,42 @@
+---
+- name: Criar diretório da aplicação
+  ansible.builtin.file:
+    path: "{{ compose_app_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0750"
+
+- name: Escrever variáveis de ambiente
+  ansible.builtin.template:
+    src: env.j2
+    dest: "{{ compose_app_dir }}/.env"
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+
+- name: Escrever compose.yml
+  ansible.builtin.template:
+    src: "{{ compose_app_template }}"
+    dest: "{{ compose_app_dir }}/compose.yml"
+    owner: root
+    group: root
+    mode: "0640"
+
+- name: Arrancar aplicação
+  community.docker.docker_compose_v2:
+    project_src: "{{ compose_app_dir }}"
+    state: present
+    remove_orphans: true
+    wait: true
+    wait_timeout: 180
+
+- name: Confirmar que a aplicação responde
+  ansible.builtin.uri:
+    url: "{{ compose_app_healthcheck_url }}"
+  register: compose_app_health
+  until: compose_app_health is succeeded
+  retries: 10
+  delay: 3
+  when: compose_app_healthcheck_url | length > 0

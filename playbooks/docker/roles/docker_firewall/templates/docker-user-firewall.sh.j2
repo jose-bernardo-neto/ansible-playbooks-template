@@ -1,0 +1,22 @@
+#!/bin/sh
+# {{ ansible_managed }}
+set -eu
+
+apply() {
+  ipt="$1 -w"
+  $ipt -F DOCKER-USER
+  $ipt -A DOCKER-USER -m conntrack --ctstate RELATED,ESTABLISHED -j RETURN
+  # --ctorigdstport: porta do host antes do DNAT feito pelo Docker
+{% for port in docker_firewall_allowed_tcp %}
+  $ipt -A DOCKER-USER -i {{ docker_firewall_interface }} -p tcp -m conntrack --ctorigdstport {{ port }} -j RETURN
+{% endfor %}
+{% for port in docker_firewall_allowed_udp %}
+  $ipt -A DOCKER-USER -i {{ docker_firewall_interface }} -p udp -m conntrack --ctorigdstport {{ port }} -j RETURN
+{% endfor %}
+  $ipt -A DOCKER-USER -i {{ docker_firewall_interface }} -j DROP
+}
+
+apply iptables
+if ip6tables -w -n -L DOCKER-USER >/dev/null 2>&1; then
+  apply ip6tables
+fi

@@ -1,0 +1,13 @@
+---
+# Docker Engine, Buildx e Compose v2 a partir do repositório oficial, com
+# rotação de logs. Remove antes os pacotes não oficiais que entram em conflito.
+#
+# ansible-playbook -i inventories/<ambiente> playbooks/docker/docker-install.yml
+- name: Instalar Docker Engine
+  hosts: "{{ target_hosts | default('servers') }}"
+  become: true
+  pre_tasks:
+    - name: Validar sistema operativo
+      ansible.builtin.import_tasks: ../shared/tasks/assert-debian.yml
+  roles:
+    - role: docker_install

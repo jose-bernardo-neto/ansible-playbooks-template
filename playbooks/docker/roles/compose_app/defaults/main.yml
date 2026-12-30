@@ -1,0 +1,13 @@
+---
+compose_app_name: whoami
+compose_app_dir: "/opt/apps/{{ compose_app_name }}"
+# Caminho para o teu template (absoluto ou relativo ao playbook)
+compose_app_template: compose.yml.j2
+# Escrito em .env com permissões 0600. Guarda os segredos no Vault.
+compose_app_env: {}
+# Só em localhost: publica para fora através do reverse proxy (playbooks/web)
+compose_app_bind: 127.0.0.1
+compose_app_port: 8081
+compose_app_image: traefik/whoami:v1.11.0
+# Vazio desliga a verificação final
+compose_app_healthcheck_url: "http://{{ compose_app_bind }}:{{ compose_app_port }}/"

@@ -1,0 +1,9 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Limpar recursos Docker sem uso
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/docker system prune --force{{ ' --all' if docker_cleanup_all_images else '' }} --filter until={{ docker_cleanup_older_than }}

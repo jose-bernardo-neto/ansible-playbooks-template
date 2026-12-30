@@ -1,0 +1,14 @@
+---
+# O Docker insere regras de NAT antes do UFW, por isso 'ports: 5432:5432' fica
+# exposto à Internet mesmo com o UFW ativo. Este playbook filtra a cadeia
+# DOCKER-USER: só passam as portas públicas (do host) indicadas.
+#
+# ansible-playbook -i inventories/<ambiente> playbooks/docker/docker-firewall.yml
+- name: Filtrar portas publicadas pelo Docker
+  hosts: "{{ target_hosts | default('servers') }}"
+  become: true
+  pre_tasks:
+    - name: Validar sistema operativo
+      ansible.builtin.import_tasks: ../shared/tasks/assert-debian.yml
+  roles:
+    - role: docker_firewall

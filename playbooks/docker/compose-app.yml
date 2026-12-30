@@ -1,0 +1,13 @@
+---
+# Requer Docker instalado. Copia um compose.yml e um .env e arranca a stack.
+# O exemplo usa traefik/whoami; aponta compose_app_template para o teu ficheiro.
+#
+# ansible-playbook -i inventories/<ambiente> playbooks/docker/compose-app.yml
+- name: Publicar aplicação com Docker Compose
+  hosts: "{{ target_hosts | default('servers') }}"
+  become: true
+  pre_tasks:
+    - name: Validar sistema operativo
+      ansible.builtin.import_tasks: ../shared/tasks/assert-debian.yml
+  roles:
+    - role: compose_app

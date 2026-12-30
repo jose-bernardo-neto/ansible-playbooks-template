@@ -1,0 +1,5 @@
+---
+docker_firewall_interface: "{{ ansible_facts['default_ipv4']['interface'] }}"
+# Portas do HOST acessíveis do exterior
+docker_firewall_allowed_tcp: [80, 443]
+docker_firewall_allowed_udp: [443]

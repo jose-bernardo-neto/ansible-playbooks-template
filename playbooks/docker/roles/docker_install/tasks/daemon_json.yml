@@ -1,0 +1,33 @@
+---
+# Funde docker_install_daemon_settings com o daemon.json existente, sem apagar
+# definições de terceiros (o Coolify, por exemplo, escreve no mesmo ficheiro).
+- name: Criar diretório de configuração do Docker
+  ansible.builtin.file:
+    path: /etc/docker
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Verificar daemon.json existente
+  ansible.builtin.stat:
+    path: /etc/docker/daemon.json
+  register: docker_install_daemon_file
+
+- name: Ler daemon.json existente
+  ansible.builtin.slurp:
+    src: /etc/docker/daemon.json
+  register: docker_install_daemon_current
+  when: docker_install_daemon_file.stat.exists
+
+- name: Escrever daemon.json
+  ansible.builtin.copy:
+    dest: /etc/docker/daemon.json
+    content: >-
+      {{ (docker_install_daemon_current.content | b64decode | from_json if docker_install_daemon_file.stat.exists else {})
+      | combine(docker_install_daemon_settings, recursive=true) | to_nice_json }}
+    owner: root
+    group: root
+    mode: "0644"
+    validate: dockerd --validate --config-file=%s
+  notify: Reiniciar Docker
