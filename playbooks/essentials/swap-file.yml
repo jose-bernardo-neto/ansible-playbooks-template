@@ -1,0 +1,13 @@
+---
+# Cria swap persistente. Útil em VPS pequenas, sobretudo antes de instalar
+# um PaaS que faz builds no próprio servidor.
+#
+# ansible-playbook -i inventories/<ambiente> playbooks/essentials/swap-file.yml
+- name: Criar ficheiro de swap
+  hosts: "{{ target_hosts | default('servers') }}"
+  become: true
+  pre_tasks:
+    - name: Validar sistema operativo
+      ansible.builtin.import_tasks: ../shared/tasks/assert-debian.yml
+  roles:
+    - role: swap_file

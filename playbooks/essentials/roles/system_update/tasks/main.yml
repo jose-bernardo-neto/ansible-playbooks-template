@@ -1,0 +1,29 @@
+---
+- name: Atualizar pacotes
+  ansible.builtin.apt:
+    upgrade: "{{ system_update_mode }}"
+    update_cache: true
+
+- name: Remover dependências órfãs e limpar cache
+  ansible.builtin.apt:
+    autoremove: true
+    autoclean: true
+
+- name: Verificar se é necessário reiniciar
+  ansible.builtin.stat:
+    path: /var/run/reboot-required
+  register: system_update_reboot_required
+
+- name: Avisar que o reinício está pendente
+  ansible.builtin.debug:
+    msg: "{{ inventory_hostname }} precisa de reiniciar (system_update_reboot=false)."
+  when:
+    - system_update_reboot_required.stat.exists
+    - not system_update_reboot
+
+- name: Reiniciar servidor
+  ansible.builtin.reboot:
+    reboot_timeout: "{{ system_update_reboot_timeout }}"
+  when:
+    - system_update_reboot_required.stat.exists
+    - system_update_reboot

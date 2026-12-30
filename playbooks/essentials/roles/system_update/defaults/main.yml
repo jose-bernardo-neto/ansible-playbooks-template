@@ -1,0 +1,5 @@
+---
+# safe: nunca remove pacotes | dist: permite remover/instalar dependências
+system_update_mode: safe
+system_update_reboot: false
+system_update_reboot_timeout: 600

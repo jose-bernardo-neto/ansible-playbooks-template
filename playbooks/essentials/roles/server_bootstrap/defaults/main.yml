@@ -1,0 +1,21 @@
+---
+server_bootstrap_timezone: Etc/UTC
+# Vazio = não altera o hostname
+server_bootstrap_hostname: ""
+server_bootstrap_packages:
+  - ca-certificates
+  - curl
+  - git
+  - gnupg
+  - htop
+  - jq
+  - rsync
+  - sudo
+  - tmux
+  - unzip
+  - vim
+server_bootstrap_admin_user: deploy
+# Lista com o CONTEÚDO das chaves públicas
+server_bootstrap_admin_ssh_keys: []
+# true: sudo sem palavra-passe (a conta é criada sem palavra-passe, só com chave)
+server_bootstrap_admin_sudo_nopasswd: true

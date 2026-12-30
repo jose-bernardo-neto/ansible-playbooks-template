@@ -1,0 +1,14 @@
+---
+# Primeiro playbook a correr num servidor acabado de criar: pacotes base,
+# fuso horário, hostname e utilizador administrador com chave SSH e sudo.
+# Obrigatório: server_bootstrap_admin_ssh_keys
+#
+# ansible-playbook -i inventories/<ambiente> playbooks/essentials/server-bootstrap.yml
+- name: Preparar servidor novo
+  hosts: "{{ target_hosts | default('servers') }}"
+  become: true
+  pre_tasks:
+    - name: Validar sistema operativo
+      ansible.builtin.import_tasks: ../shared/tasks/assert-debian.yml
+  roles:
+    - role: server_bootstrap

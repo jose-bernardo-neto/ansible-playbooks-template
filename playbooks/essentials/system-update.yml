@@ -1,0 +1,14 @@
+---
+# Atualiza todos os pacotes, um servidor de cada vez, e reinicia se for
+# necessário (só com system_update_reboot=true).
+#
+# ansible-playbook -i inventories/<ambiente> playbooks/essentials/system-update.yml
+- name: Atualizar pacotes do sistema
+  hosts: "{{ target_hosts | default('servers') }}"
+  become: true
+  serial: 1
+  pre_tasks:
+    - name: Validar sistema operativo
+      ansible.builtin.import_tasks: ../shared/tasks/assert-debian.yml
+  roles:
+    - role: system_update

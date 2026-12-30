@@ -1,0 +1,64 @@
+---
+- name: Exigir pelo menos uma chave SSH para o administrador
+  ansible.builtin.assert:
+    that: server_bootstrap_admin_ssh_keys | length > 0
+    fail_msg: Define server_bootstrap_admin_ssh_keys para não perderes o acesso ao servidor.
+    quiet: true
+
+- name: Instalar pacotes essenciais
+  ansible.builtin.apt:
+    name: "{{ server_bootstrap_packages }}"
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Garantir base de dados de fusos horários
+  ansible.builtin.apt:
+    name: tzdata
+    state: present
+
+- name: Definir fuso horário
+  community.general.timezone:
+    name: "{{ server_bootstrap_timezone }}"
+
+- name: Definir hostname
+  ansible.builtin.hostname:
+    name: "{{ server_bootstrap_hostname }}"
+  when: server_bootstrap_hostname | length > 0
+
+- name: Sincronizar relógio por NTP
+  when: ansible_facts['virtualization_type'] not in ['docker', 'podman', 'container', 'lxc', 'containerd']
+  block:
+    - name: Instalar systemd-timesyncd
+      ansible.builtin.apt:
+        name: systemd-timesyncd
+        state: present
+
+    - name: Ativar systemd-timesyncd
+      ansible.builtin.systemd_service:
+        name: systemd-timesyncd
+        state: started
+        enabled: true
+
+- name: Criar utilizador administrador
+  ansible.builtin.user:
+    name: "{{ server_bootstrap_admin_user }}"
+    groups: sudo
+    append: true
+    shell: /bin/bash
+    create_home: true
+
+- name: Autorizar chaves SSH do administrador
+  ansible.posix.authorized_key:
+    user: "{{ server_bootstrap_admin_user }}"
+    key: "{{ item }}"
+  loop: "{{ server_bootstrap_admin_ssh_keys }}"
+
+- name: Configurar sudo do administrador
+  ansible.builtin.copy:
+    dest: "/etc/sudoers.d/90-{{ server_bootstrap_admin_user }}"
+    content: "{{ server_bootstrap_admin_user }} ALL=(ALL:ALL) {{ 'NOPASSWD: ' if server_bootstrap_admin_sudo_nopasswd else '' }}ALL\n"
+    owner: root
+    group: root
+    mode: "0440"
+    validate: visudo -cf %s
